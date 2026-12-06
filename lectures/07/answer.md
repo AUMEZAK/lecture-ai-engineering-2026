@@ -17,7 +17,9 @@
 - STEP 5 の Lambda のログ（STEP 5 の手順 7 のコマンドで表示された行）：
 
 ```text
-
+2026-12-06T13:46:41 Using model: us.amazon.nova-lite-v1:0
+2026-12-06T13:46:42 Bedrock response: {"output": {"message": {"content": [{"text": "クラウドとは、インターネットを通じて共有されるデータやアプリケーションのリソースを集中管理し、ユーザーが利用できるようにするサービスのことを指します。"}], "role": "assistant"}}, "stopReason": "end_turn", "usage": {"inputTokens": 15, "outputTokens": 36, "totalTokens": 51, "cacheReadInputTokenCount": 0, "cacheWriteInputTokenCount": 0}}
+2026-12-06T13:46:42 REPORT RequestId: <省略> Duration: 2901.65 ms  Billed Duration: 3261 ms  Memory Size: 128 MB  Max Memory Used: 90 MB  Init Duration: 358.92 ms
 ```
 
 - 気づき・疑問：
@@ -26,12 +28,14 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎（初回デプロイ・動作確認・推論費の試算）
+- やったこと：チャットをデプロイし、認証の前後でAPIの動作を比較した。画面に返った文章をLambdaログと照合した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
   - 公開範囲の確認：未ログインのAPI呼び出しは `HTTP/2 401`。招待先のアカウントでログインすると、チャットに質問を送信できた。
   - 変更前の質問：「クラウドとは何ですか？一文で答えてください。」
   - 画面に表示された回答：「クラウドとは、インターネットを通じて共有されるデータやアプリケーションのリソースを集中管理し、ユーザーが利用できるようにするサービスのことを指します。」
+  - 構成：S3に保存した画面をCloudFrontで配信し、Cognitoで利用者を認証する。チャット要求はAPI GatewayからLambdaに渡り、Bedrockで回答を生成する。実行ログの保存先はCloudWatch Logs。
+  - 月額試算：100人が1日10回、月20日利用する想定（20,000回）。今回の1件と同じ入力15・出力36トークンで計算すると、月の入力30万・出力72万トークン。100万トークン当たり入力0.06米ドル、出力0.24米ドルとして、入力0.018米ドル＋出力0.1728米ドル＝**月0.1908米ドル**。推論のみ、無料枠適用前。会話履歴や回答が長くなれば金額は変わり、Lambda・配信・保存・ログなどの料金も別途発生する。[Amazon Bedrock料金](https://aws.amazon.com/bedrock/pricing/) ／ [AWSのNova Lite単価表](https://aws.amazon.com/blogs/machine-learning/prompting-for-the-best-price-performance/)（2026-12-06参照）
 - AI ツールを使った箇所と、自分で確かめた範囲：
 - 気づき・疑問：
 

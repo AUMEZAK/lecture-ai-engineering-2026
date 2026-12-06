@@ -8,7 +8,53 @@
 - STEP 3 の plan のうち、`aws_lambda_function.chat` のブロック（`# aws_lambda_function.chat will be created` の行から、対応する `}` まで）：
 
 ```text
+# aws_lambda_function.chat will be created
+  + resource "aws_lambda_function" "chat" {
+      + architectures                  = (known after apply)
+      + arn                            = (known after apply)
+      + code_sha256                    = (known after apply)
+      + filename                       = "./.build/chat_lambda.zip"
+      + function_name                  = "simplechat-chat"
+      + handler                        = "index.lambda_handler"
+      + id                             = (known after apply)
+      + invoke_arn                     = (known after apply)
+      + last_modified                  = (known after apply)
+      + memory_size                    = 128
+      + package_type                   = "Zip"
+      + publish                        = false
+      + qualified_arn                  = (known after apply)
+      + qualified_invoke_arn           = (known after apply)
+      + region                         = "us-east-1"
+      + reserved_concurrent_executions = -1
+      + response_streaming_invoke_arn  = (known after apply)
+      + role                           = (known after apply)
+      + runtime                        = "python3.14"
+      + signing_job_arn                = (known after apply)
+      + signing_profile_version_arn    = (known after apply)
+      + skip_destroy                   = false
+      + source_code_hash               = "97za2F2JQ5p2DkQFhVZZKgsRebHPG5rElraaqnXIPoM="
+      + source_code_size               = (known after apply)
+      + tags_all                       = {
+          + "Environment" = "Dev"
+          + "ManagedBy"   = "Terraform"
+          + "Project"     = "simplechat"
+        }
+      + timeout                        = 30
+      + version                        = (known after apply)
 
+      + environment {
+          + variables = {
+              + "MODEL_ID"                = "us.amazon.nova-lite-v1:0"
+              + "SHARED_BEDROCK_ROLE_ARN" = "arn:aws:iam::<ACCOUNT_ID>:role/simplechat-shared-bedrock"
+            }
+        }
+
+      + ephemeral_storage (known after apply)
+
+      + logging_config (known after apply)
+
+      + tracing_config (known after apply)
+    }
 ```
 
 - STEP 4 の apply の最後の行： `Apply complete! Resources: 36 added, 0 changed, 0 destroyed.`
@@ -36,14 +82,14 @@
   - 画面に表示された回答：「クラウドとは、インターネットを通じて共有されるデータやアプリケーションのリソースを集中管理し、ユーザーが利用できるようにするサービスのことを指します。」
   - 構成：S3に保存した画面をCloudFrontで配信し、Cognitoで利用者を認証する。チャット要求はAPI GatewayからLambdaに渡り、Bedrockで回答を生成する。実行ログの保存先はCloudWatch Logs。
   - 月額試算：100人が1日10回、月20日利用する想定（20,000回）。今回の1件と同じ入力15・出力36トークンで計算すると、月の入力30万・出力72万トークン。100万トークン当たり入力0.06米ドル、出力0.24米ドルとして、入力0.018米ドル＋出力0.1728米ドル＝**月0.1908米ドル**。推論のみ、無料枠適用前。会話履歴や回答が長くなれば金額は変わり、Lambda・配信・保存・ログなどの料金も別途発生する。[Amazon Bedrock料金](https://aws.amazon.com/bedrock/pricing/) ／ [AWSのNova Lite単価表](https://aws.amazon.com/blogs/machine-learning/prompting-for-the-best-price-performance/)（2026-12-06参照）
-- AI ツールを使った箇所と、自分で確かめた範囲：
+- AI ツールを使った箇所と、自分で確かめた範囲：手順の整理、ログの読み取り、推論費の計算に支援を利用。Codespaceでplan・apply・ログの出力を確認し、招待アカウントでログインして実際に質問を送信した。
 - 気づき・疑問：
 
 ### 実装 の記録
 
 <!-- 実装まで進んだら書きます。 -->
 
-- 変更したところと理由：
+- 変更したところと理由：LambdaがNova Liteに渡す `maxTokens` を512から16に変更。変更前の出力は36トークンだったため、同じ質問を新しい会話で送り、回答本文・出力トークン数・停止理由を比較する。
 - plan の差分（最後の行と、変わるリソース）：
 - 変更の前後の結果（同じ質問での違い）：
 - 戻し方と、戻した結果：
